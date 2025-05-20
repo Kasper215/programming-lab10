@@ -1,0 +1,88 @@
+using System;
+using System.Linq;
+
+class Program
+{
+    static void Main()
+    {
+       
+        int[] denominations = { 1, 2, 5, 10, 20, 50, 100 };
+        
+        
+        int[] bills = GenerateRandomBills(100, denominations);
+        
+        Console.WriteLine("Исходный массив купюр:");
+        PrintBills(bills);
+        
+        
+        int[] sortedBills = CountingSort(bills, denominations);
+        
+        Console.WriteLine("\nОтсортированный массив купюр:");
+        PrintBills(sortedBills);
+    }
+
+    static int[] GenerateRandomBills(int count, int[] denominations)
+    {
+        Random rand = new Random();
+        int[] bills = new int[count];
+        
+        for (int i = 0; i < count; i++)
+        {
+          
+            bills[i] = denominations[rand.Next(denominations.Length)];
+        }
+        
+        return bills;
+    }
+
+    static int[] CountingSort(int[] bills, int[] denominations)
+    {
+       
+        var counts = new System.Collections.Generic.Dictionary<int, int>();
+        
+      
+        foreach (int denomination in denominations)
+        {
+            counts[denomination] = 0;
+        }
+        
+       
+        foreach (int bill in bills)
+        {
+            counts[bill]++;
+        }
+        
+       
+        int[] sorted = new int[bills.Length];
+        int index = 0;
+        
+       
+        foreach (int denomination in denominations)
+        {
+           
+            for (int i = 0; i < counts[denomination]; i++)
+            {
+                sorted[index++] = denomination;
+            }
+        }
+        
+        return sorted;
+    }
+
+    static void PrintBills(int[] bills)
+    {
+       
+        var groups = bills.GroupBy(b => b)
+                         .OrderBy(g => g.Key)
+                         .Select(g => new { Nominal = g.Key, Count = g.Count() });
+        
+        foreach (var group in groups)
+        {
+            Console.WriteLine($"Номинал {group.Nominal}: {group.Count} шт.");
+        }
+        
+       
+        Console.WriteLine("\nПоследовательность купюр:");
+        Console.WriteLine(string.Join(" ", bills));
+    }
+}
