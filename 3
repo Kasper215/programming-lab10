@@ -1,0 +1,137 @@
+using System;
+using System.Collections.Generic;
+
+class Graph
+{
+    private Dictionary<int, List<int>> adjacencyList;
+
+    public Graph(Dictionary<int, List<int>> adjList)
+    {
+        adjacencyList = adjList;
+    }
+
+    // Поиск пути с помощью DFS (одного пути)
+    public List<int> FindPathDFS(int start, int end)
+    {
+        HashSet<int> visited = new HashSet<int>();
+        Stack<Tuple<int, List<int>>> stack = new Stack<Tuple<int, List<int>>>();
+        stack.Push(new Tuple<int, List<int>>(start, new List<int> { start }));
+
+        while (stack.Count > 0)
+        {
+            var current = stack.Pop();
+            int vertex = current.Item1;
+            List<int> path = current.Item2;
+
+            if (vertex == end)
+            {
+                return path;
+            }
+
+            if (!visited.Contains(vertex))
+            {
+                visited.Add(vertex);
+                // Добавляем соседей в обратном порядке для правильного порядка обхода
+                for (int i = adjacencyList[vertex].Count - 1; i >= 0; i--)
+                {
+                    int neighbor = adjacencyList[vertex][i];
+                    if (!visited.Contains(neighbor))
+                    {
+                        List<int> newPath = new List<int>(path);
+                        newPath.Add(neighbor);
+                        stack.Push(new Tuple<int, List<int>>(neighbor, newPath));
+                    }
+                }
+            }
+        }
+
+        return null;
+    }
+
+    // Поиск всех путей с помощью BFS (кратчайших путей)
+    public List<List<int>> FindAllPathsBFS(int start, int end)
+    {
+        List<List<int>> result = new List<List<int>>();
+        Queue<List<int>> queue = new Queue<List<int>>();
+        queue.Enqueue(new List<int> { start });
+
+        while (queue.Count > 0)
+        {
+            List<int> path = queue.Dequeue();
+            int lastNode = path[path.Count - 1];
+
+            if (lastNode == end)
+            {
+                result.Add(path);
+                // Продолжаем поиск других путей такой же длины
+                continue;
+            }
+
+            foreach (int neighbor in adjacencyList[lastNode])
+            {
+                if (!path.Contains(neighbor))
+                {
+                    List<int> newPath = new List<int>(path);
+                    newPath.Add(neighbor);
+                    queue.Enqueue(newPath);
+                }
+            }
+        }
+
+        return result;
+    }
+}
+
+class Program
+{
+    static void Main(string[] args)
+    {
+        // Создаем граф на основе списка смежности
+        var adjacencyList = new Dictionary<int, List<int>>()
+        {
+            {1, new List<int> {2, 3}},
+            {2, new List<int> {1, 4, 7}},
+            {3, new List<int> {1, 5, 8}},
+            {4, new List<int> {2, 5, 6}},
+            {5, new List<int> {3, 4, 7}},
+            {6, new List<int> {4, 7}},
+            {7, new List<int> {2, 5, 6, 8}},
+            {8, new List<int> {3, 7}}
+        };
+
+        Graph graph = new Graph(adjacencyList);
+
+        Console.WriteLine("Введите номер начальной вершины (X):");
+        int x = int.Parse(Console.ReadLine());
+
+        Console.WriteLine("Введите номер конечной вершины (Y):");
+        int y = int.Parse(Console.ReadLine());
+
+        // Поиск пути с помощью DFS
+        List<int> dfsPath = graph.FindPathDFS(x, y);
+        Console.WriteLine("\nDFS:");
+        if (dfsPath != null)
+        {
+            Console.WriteLine(string.Join(" -> ", dfsPath));
+        }
+        else
+        {
+            Console.WriteLine("Путь не найден");
+        }
+
+        // Поиск всех путей с помощью BFS
+        List<List<int>> bfsPaths = graph.FindAllPathsBFS(x, y);
+        Console.WriteLine("\nBFS:");
+        if (bfsPaths.Count > 0)
+        {
+            foreach (var path in bfsPaths)
+            {
+                Console.WriteLine(string.Join(" -> ", path));
+            }
+        }
+        else
+        {
+            Console.WriteLine("Пути не найдены");
+        }
+    }
+}
