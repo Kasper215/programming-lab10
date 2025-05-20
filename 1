@@ -1,0 +1,227 @@
+using System;
+using System.Diagnostics;
+using System.IO;
+
+class SortStats
+{
+    public long Comparisons = 0;
+    public long Swaps = 0;
+}
+
+class Program
+{
+    static void Main()
+    {
+        int size = 100000;
+        int[] array = GenerateRandomArray(size);
+
+        Console.WriteLine("Сортировка массива по убыванию");
+        Console.WriteLine($"Размер массива: {size} элементов\n");
+
+        TestSorts(array);
+    }
+
+    static void TestSorts(int[] input)
+    {
+        RunSort("Сортировка слиянием", MergeSort, input);
+        RunSort("Пирамидальная сортировка", HeapSort, input);
+        RunSort("Быстрая сортировка", QuickSort, input);
+    }
+
+    static void RunSort(string name, Action<int[], SortStats> sortMethod, int[] original)
+    {
+        int[] array = (int[])original.Clone();
+        SortStats stats = new SortStats();
+        Stopwatch sw = Stopwatch.StartNew();
+        sortMethod(array, stats);
+        sw.Stop();
+
+        Console.WriteLine($"\n{name}:");
+        Console.WriteLine($"Время: {sw.Elapsed.Seconds} сек : {sw.Elapsed.Milliseconds} мс");
+        Console.WriteLine($"Сравнений: {stats.Comparisons}, Перестановок: {stats.Swaps}");
+
+        File.WriteAllLines("sorted.dat", Array.ConvertAll(array, x => x.ToString()));
+
+        if (IsSortedDescending(array))
+            Console.WriteLine("Проверка сортировки: УСПЕШНО");
+        else
+            Console.WriteLine("Проверка сортировки: ОШИБКА");
+    }
+
+    static int[] GenerateRandomArray(int size)
+    {
+        Random rand = new Random();
+        int[] arr = new int[size];
+        for (int i = 0; i < size; i++)
+            arr[i] = rand.Next(0, 1000000);
+        return arr;
+    }
+
+    static bool IsSortedDescending(int[] array)
+    {
+        for (int i = 0; i < array.Length - 1; i++)
+        {
+            if (array[i] < array[i + 1]) return false;
+        }
+        return true;
+    }
+
+    // ========== Merge Sort ==========
+    static void MergeSort(int[] array, SortStats stats)
+    {
+        MergeSortRecursive(array, 0, array.Length - 1, stats);
+    }
+
+    static void MergeSortRecursive(int[] array, int left, int right, SortStats stats)
+    {
+        if (left < right)
+        {
+            int mid = (left + right) / 2;
+            MergeSortRecursive(array, left, mid, stats);
+            MergeSortRecursive(array, mid + 1, right, stats);
+            Merge(array, left, mid, right, stats);
+        }
+    }
+
+    static void Merge(int[] array, int left, int mid, int right, SortStats stats)
+    {
+        int n1 = mid - left + 1;
+        int n2 = right - mid;
+
+        int[] L = new int[n1];
+        int[] R = new int[n2];
+
+        Array.Copy(array, left, L, 0, n1);
+        Array.Copy(array, mid + 1, R, 0, n2);
+
+        int i = 0, j = 0, k = left;
+        while (i < n1 && j < n2)
+        {
+            stats.Comparisons++;
+            if (L[i] >= R[j])
+            {
+                array[k++] = L[i++];
+            }
+            else
+            {
+                array[k++] = R[j++];
+            }
+            stats.Swaps++;
+        }
+
+        while (i < n1)
+        {
+            array[k++] = L[i++];
+            stats.Swaps++;
+        }
+
+        while (j < n2)
+        {
+            array[k++] = R[j++];
+            stats.Swaps++;
+        }
+    }
+
+    // ========== Heap Sort ==========
+    static void HeapSort(int[] array, SortStats stats)
+    {
+        int n = array.Length;
+
+        // Построение кучи (min heap)
+        for (int i = n / 2 - 1; i >= 0; i--)
+            Heapify(array, n, i, stats);
+
+        // Извлечение элементов из кучи
+        for (int i = n - 1; i > 0; i--)
+        {
+            // Перемещаем текущий корень в конец
+            (array[0], array[i]) = (array[i], array[0]);
+            stats.Swaps++;
+            
+            // Вызываем heapify на уменьшенной куче
+            Heapify(array, i, 0, stats);
+        }
+    }
+
+    static void Heapify(int[] array, int n, int i, SortStats stats)
+    {
+        int smallest = i; // Индекс наименьшего элемента
+        int left = 2 * i + 1;
+        int right = 2 * i + 2;
+
+        // Если левый дочерний элемент меньше текущего наименьшего
+        if (left < n)
+        {
+            stats.Comparisons++;
+            if (array[left] < array[smallest])
+                smallest = left;
+        }
+
+        // Если правый дочерний элемент меньше текущего наименьшего
+        if (right < n)
+        {
+            stats.Comparisons++;
+            if (array[right] < array[smallest])
+                smallest = right;
+        }
+
+        // Если наименьший элемент не корень
+        if (smallest != i)
+        {
+            (array[i], array[smallest]) = (array[smallest], array[i]);
+            stats.Swaps++;
+            
+            // Рекурсивно heapify для поддерева
+            Heapify(array, n, smallest, stats);
+        }
+    }
+
+    // ========== Quick Sort ==========
+    static void QuickSort(int[] array, SortStats stats)
+    {
+        QuickSortRecursive(array, 0, array.Length - 1, ref stats);
+    }
+
+    static void QuickSortRecursive(int[] array, int low, int high, ref SortStats stats)
+    {
+        while (low < high)
+        {
+            int pi = Partition(array, low, high, ref stats);
+
+            if (pi - low < high - pi)
+            {
+                QuickSortRecursive(array, low, pi - 1, ref stats);
+                low = pi + 1;
+            }
+            else
+            {
+                QuickSortRecursive(array, pi + 1, high, ref stats);
+                high = pi - 1;
+            }
+        }
+    }
+
+    static int Partition(int[] array, int low, int high, ref SortStats stats)
+    {
+        if (high <= low) return low;
+
+        int pivot = array[high];
+        int i = low - 1;
+
+        for (int j = low; j < high; j++)
+        {
+            stats.Comparisons++;
+            if (array[j] > pivot)
+            {
+                i++;
+                (array[i], array[j]) = (array[j], array[i]);
+                stats.Swaps++;
+            }
+        }
+
+        (array[i + 1], array[high]) = (array[high], array[i + 1]);
+        stats.Swaps++;
+        return i + 1;
+    }
+}
+    
