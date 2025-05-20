@@ -13,12 +13,25 @@ class Program
     static void Main()
     {
         int size = 100000;
-        int[] array = GenerateRandomArray(size);
+        int[] originalArray = GenerateRandomArray(size);
+        int[] ascSortedArray = (int[])originalArray.Clone();
+        Array.Sort(ascSortedArray);
+        int[] descSortedArray = (int[])originalArray.Clone();
+        Array.Sort(descSortedArray);
+        Array.Reverse(descSortedArray);
 
-        Console.WriteLine("Сортировка массива по убыванию");
-        Console.WriteLine($"Размер массива: {size} элементов\n");
+        RunAllSorts(originalArray, ascSortedArray, descSortedArray);
+    }
 
-        TestSorts(array);
+    static void RunAllSorts(int[] random, int[] sortedAsc, int[] sortedDesc)
+    {
+        Console.WriteLine("Сортировка по убыванию");
+        Console.WriteLine("----- Случайный массив -----");
+        TestSorts(random);
+        Console.WriteLine("----- Отсортированный массив по возрастанию -----");
+        TestSorts(sortedAsc);
+        Console.WriteLine("----- Отсортированный массив по убыванию -----");
+        TestSorts(sortedDesc);
     }
 
     static void TestSorts(int[] input)
@@ -127,7 +140,7 @@ class Program
     {
         int n = array.Length;
 
-        // Построение кучи (min heap)
+        // Построение кучи (max heap)
         for (int i = n / 2 - 1; i >= 0; i--)
             Heapify(array, n, i, stats);
 
@@ -137,7 +150,7 @@ class Program
             // Перемещаем текущий корень в конец
             (array[0], array[i]) = (array[i], array[0]);
             stats.Swaps++;
-            
+
             // Вызываем heapify на уменьшенной куче
             Heapify(array, i, 0, stats);
         }
@@ -170,7 +183,7 @@ class Program
         {
             (array[i], array[smallest]) = (array[smallest], array[i]);
             stats.Swaps++;
-            
+
             // Рекурсивно heapify для поддерева
             Heapify(array, n, smallest, stats);
         }
@@ -224,4 +237,3 @@ class Program
         return i + 1;
     }
 }
-    
