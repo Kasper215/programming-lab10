@@ -1,0 +1,78 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+class Program
+{
+    static void Main(string[] args)
+    {
+        // Пример матрицы смежности с длинами дорог (-1 означает отсутствие дороги)
+        int[,] roads = {
+            // Города 0, 1, 2, 3, 4
+            {  0, 50, 30, -1, 10 },  // Из города 0
+            { 50,  0, 20, 80, -1 },   // Из города 1
+            { 30, 20,  0, 40, -1 },   // Из города 2
+            { -1, 80, 40,  0, 70 },   // Из города 3
+            { 10, -1, -1, 70,  0 }    // Из города 4
+        };
+
+        Console.WriteLine("Введите номер начального города:");
+        int startCity = int.Parse(Console.ReadLine());
+        const int maxDistance = 200;
+
+        Dictionary<int, int> distances = Dijkstra(roads, startCity);
+
+        Console.WriteLine($"\nГорода, достижимые из города {startCity} за расстояние не более {maxDistance} км:");
+        foreach (var city in distances.Where(x => x.Value <= maxDistance && x.Value > 0))
+        {
+            Console.WriteLine($"Город {city.Key} - расстояние {city.Value} км");
+        }
+    }
+
+    static Dictionary<int, int> Dijkstra(int[,] graph, int start)
+    {
+        int n = graph.GetLength(0);
+        var distances = new Dictionary<int, int>();
+        var visited = new HashSet<int>();
+
+        // Инициализация расстояний
+        for (int i = 0; i < n; i++)
+        {
+            distances[i] = int.MaxValue;
+        }
+        distances[start] = 0;
+
+        for (int count = 0; count < n - 1; count++)
+        {
+            // Выбираем город с минимальным расстоянием, который еще не посещен
+            int u = -1;
+            int minDistance = int.MaxValue;
+            for (int v = 0; v < n; v++)
+            {
+                if (!visited.Contains(v) && distances[v] <= minDistance)
+                {
+                    minDistance = distances[v];
+                    u = v;
+                }
+            }
+
+            if (u == -1) break;
+
+            visited.Add(u);
+
+            // Обновляем расстояния до соседних городов
+            for (int v = 0; v < n; v++)
+            {
+                if (!visited.Contains(v) &&
+                    graph[u, v] != -1 &&
+                    distances[u] != int.MaxValue &&
+                    distances[u] + graph[u, v] < distances[v])
+                {
+                    distances[v] = distances[u] + graph[u, v];
+                }
+            }
+        }
+
+        return distances;
+    }
+}
